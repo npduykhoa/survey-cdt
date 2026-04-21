@@ -1,0 +1,543 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Khảo sát Dự án Xây dựng</title>
+    
+    <!-- Import Fonts theo chuẩn Nexos UI -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+    
+    <style>
+        /* NEXOS UI CSS VARIABLES - LIGHT MODE */
+        :root {
+            --brand-blue: #0000FE;
+            --brand-blue-hover: #3333FF;
+            --brand-blue-tint: rgba(0,0,254,0.04);
+            --brand-blue-glow: rgba(0,0,254,0.15);
+            
+            --bg: #FFFFFF;
+            --surface: #F5F5F7;
+            --border: #E8E8EC;
+            
+            --text-main: #0D0D0D;
+            --text-secondary: #4A4A5A;
+            --text-tertiary: #9B9BA8;
+            
+            --error: #FF3B30;
+            --success: #00C896;
+            
+            --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            --font-mono: 'JetBrains Mono', monospace;
+            
+            --ease: cubic-bezier(0.2, 0, 0, 1);
+        }
+
+        /* GLOBAL RESET & TYPOGRAPHY */
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: var(--font-sans);
+            background-color: var(--surface); /* Dùng surface xám nhạt để card trắng nổi bật */
+            color: var(--text-main);
+            line-height: 1.6;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        /* LAYOUT (Mobile-first) */
+        .app-container {
+            max-width: 640px;
+            margin: 0 auto;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            background-color: var(--bg);
+            box-shadow: 0 4px 24px rgba(0,0,0,0.04);
+            position: relative;
+        }
+
+        /* PROGRESS BAR */
+        .progress-container {
+            height: 4px;
+            background-color: var(--surface);
+            width: 100%;
+            position: sticky;
+            top: 0;
+            z-index: 10;
+        }
+        .progress-bar {
+            height: 100%;
+            background-color: var(--brand-blue);
+            width: 0%;
+            transition: width 400ms var(--ease);
+        }
+
+        /* CONTENT AREA */
+        .content-area {
+            flex: 1;
+            padding: 32px 24px 100px 24px;
+            display: flex;
+            flex-direction: column;
+            opacity: 1;
+            transition: opacity 250ms var(--ease), transform 250ms var(--ease);
+        }
+        .content-area.fade-out {
+            opacity: 0;
+            transform: translateY(10px);
+        }
+
+        /* TYPOGRAPHY COMPONENTS */
+        h1 { font-size: 32px; font-weight: 700; line-height: 1.15; margin-bottom: 16px; letter-spacing: -0.02em; }
+        h2 { font-size: 24px; font-weight: 600; line-height: 1.2; margin-bottom: 24px; }
+        p.body-large { font-size: 18px; color: var(--text-secondary); margin-bottom: 24px; }
+        p { font-size: 16px; margin-bottom: 16px; color: var(--text-secondary); }
+        .quote-block {
+            padding: 24px; background: var(--surface); border-left: 4px solid var(--brand-blue);
+            border-radius: 0 12px 12px 0; font-style: italic; color: var(--text-main); font-weight: 500;
+        }
+        .helper-text { font-size: 14px; color: var(--text-tertiary); margin-bottom: 16px; display: block; }
+
+        /* SELECTION CARDS (Touch-friendly UI) */
+        .options-list { display: flex; flex-direction: column; gap: 12px; margin-bottom: 32px; }
+        .option-card {
+            display: flex; align-items: center; padding: 16px;
+            border: 1.5px solid var(--border); border-radius: 12px;
+            background: var(--bg); cursor: pointer;
+            transition: all 150ms var(--ease);
+        }
+        .option-card:hover { border-color: var(--text-tertiary); }
+        .option-card.selected {
+            border-color: var(--brand-blue); background: var(--brand-blue-tint);
+            box-shadow: 0 4px 12px rgba(0,0,254,0.06);
+        }
+        .option-card.disabled { opacity: 0.5; pointer-events: none; background: var(--surface); }
+        
+        .option-control {
+            width: 20px; height: 20px; border: 1.5px solid var(--text-tertiary);
+            margin-right: 16px; flex-shrink: 0; display: flex; align-items: center; justify-content: center;
+        }
+        .radio-control { border-radius: 50%; }
+        .checkbox-control { border-radius: 4px; }
+        
+        .option-card.selected .option-control { border-color: var(--brand-blue); background: var(--brand-blue); }
+        .option-card.selected .radio-control::after { content: ''; width: 8px; height: 8px; background: white; border-radius: 50%; }
+        .option-card.selected .checkbox-control::after {
+            content: ''; width: 4px; height: 8px; border: solid white; border-width: 0 2px 2px 0;
+            transform: rotate(45deg); margin-bottom: 2px;
+        }
+        .option-text { font-size: 16px; font-weight: 500; color: var(--text-main); }
+
+        /* INPUTS */
+        .input-group { margin-top: 12px; width: 100%; display: none; }
+        .input-group.active { display: block; animation: slideDown 200ms var(--ease); }
+        @keyframes slideDown { from { opacity: 0; transform: translateY(-5px); } to { opacity: 1; transform: translateY(0); } }
+        
+        input[type="text"], input[type="email"], input[type="tel"] {
+            width: 100%; padding: 16px; border: 1.5px solid var(--border);
+            border-radius: 8px; font-size: 16px; font-family: var(--font-sans);
+            transition: all 150ms var(--ease);
+            background: var(--bg); color: var(--text-main);
+        }
+        input:focus { outline: none; border-color: var(--brand-blue); box-shadow: 0 0 0 3px var(--brand-blue-glow); }
+        .form-label { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-secondary); margin-bottom: 8px; display: block; margin-top: 24px;}
+
+        /* BOTTOM NAVIGATION */
+        .nav-bar {
+            position: fixed; bottom: 0; left: 0; right: 0;
+            background: rgba(255,255,255,0.95); backdrop-filter: blur(20px);
+            border-top: 1px solid var(--border); padding: 16px 24px;
+            display: flex; justify-content: space-between; gap: 16px;
+            max-width: 640px; margin: 0 auto; z-index: 100;
+        }
+        
+        button {
+            padding: 14px 24px; border-radius: 8px; font-size: 16px; font-weight: 600;
+            font-family: var(--font-sans); cursor: pointer; transition: all 150ms var(--ease);
+            border: none; flex: 1; text-align: center; display: flex; justify-content: center; align-items: center;
+        }
+        .btn-primary { background: var(--brand-blue); color: #FFFFFF; }
+        .btn-primary:hover { background: var(--brand-blue-hover); box-shadow: 0 4px 16px rgba(0,0,254,0.3); transform: translateY(-1px); }
+        .btn-primary:disabled { background: var(--border); color: var(--text-tertiary); cursor: not-allowed; box-shadow: none; transform: none; }
+        
+        .btn-secondary { background: transparent; color: var(--text-secondary); border: 1.5px solid var(--border); flex: 0.5; }
+        .btn-secondary:hover { background: var(--surface); color: var(--text-main); }
+        .btn-secondary.hidden { visibility: hidden; }
+
+        /* LOADING STATE */
+        .loader {
+            border: 3px solid var(--border); border-top: 3px solid #FFFFFF;
+            border-radius: 50%; width: 20px; height: 20px; animation: spin 1s linear infinite; display: none;
+        }
+        .btn-primary.loading .loader { display: block; }
+        .btn-primary.loading .btn-text { display: none; }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+
+    </style>
+</head>
+<body>
+
+<div class="app-container">
+    <div class="progress-container">
+        <div class="progress-bar" id="progressBar"></div>
+    </div>
+
+    <div class="content-area" id="contentArea">
+        <!-- JS Render Content Here -->
+    </div>
+
+    <div class="nav-bar">
+        <button class="btn-secondary" id="btnPrev" onclick="navPrev()">Quay lại</button>
+        <button class="btn-primary" id="btnNext" onclick="navNext()">
+            <span class="btn-text">Bắt đầu</span>
+            <div class="loader"></div>
+        </button>
+    </div>
+</div>
+
+<script>
+    /**
+     * DỮ LIỆU CẤU TRÚC KHẢO SÁT
+     * Thiết kế theo dạng JSON Object array để dễ dàng chỉnh sửa hoặc fetch từ API sau này.
+     */
+    const surveyBlueprint = [
+        {
+            id: 'form', type: 'form',
+            title: 'Cảm ơn bạn đã tin tưởng chia sẻ',
+            content: `
+                <p><i>"Mỗi câu chuyện bạn gửi gắm hôm nay, đều là một viên gạch nhỏ xây nên ngôi nhà chung của sự minh bạch và an tâm."</i></p>
+                <p>Để nhận tài liệu miễn phí và cập nhật thông tin ưu tiên, vui lòng để lại liên hệ (tùy chọn):</p>
+            `,
+            fields: [
+                { id: 'f_name', label: 'Tên / Nickname', type: 'text' },
+                { id: 'f_email', label: 'Email', type: 'email' },
+                { id: 'f_phone', label: 'Số điện thoại / Zalo', type: 'tel' },
+                { id: 'f_area', label: 'Khu vực công trình', type: 'text' }
+            ],
+            roleOptions: ['Chủ đầu tư', 'Thiết kế', 'Thi công', 'Giám sát', 'Khác']
+        }
+    ];
+
+    /**
+     * STATE MANAGEMENT
+     */
+    let currentStepIndex = 0;
+    let surveyAnswers = {}; // Lưu trữ Local State
+
+    // DOM Elements
+    const contentArea = document.getElementById('contentArea');
+    const btnNext = document.getElementById('btnNext');
+    const btnPrev = document.getElementById('btnPrev');
+    const progressBar = document.getElementById('progressBar');
+
+    /**
+     * RENDER LOGIC
+     */
+    function renderStep() {
+        const step = surveyBlueprint[currentStepIndex];
+        let html = '';
+
+        // Hiệu ứng Fade out trc khi render
+        contentArea.classList.remove('fade-out');
+
+        if (step.type === 'info') {
+            if(step.title) html += `<h2>${step.title}</h2>`;
+            html += step.content;
+        } 
+        else if (step.type === 'radio' || step.type === 'checkbox') {
+            html += `<h2>${step.title}</h2>`;
+            if (step.subtitle) html += `<span class="helper-text">${step.subtitle}</span>`;
+            
+            html += `<div class="options-list">`;
+            step.options.forEach((opt, idx) => {
+                const isSelected = isOptionSelected(step.id, opt);
+                const isOther = opt === 'Khác';
+                const inputVal = isOther ? (getOtherValue(step.id) || '') : '';
+                
+                html += `
+                    <div class="option-card ${isSelected ? 'selected' : ''}" onclick="toggleOption('${step.id}', '${opt}', '${step.type}', ${step.max || 0}, ${isOther})">
+                        <div class="option-control ${step.type}-control"></div>
+                        <div class="option-text">${opt}</div>
+                    </div>
+                `;
+                
+                // Input cho lựa chọn Khác
+                if (isOther) {
+                    html += `
+                        <div class="input-group ${isSelected ? 'active' : ''}" id="input-group-${step.id}-other">
+                            <input type="text" id="input-${step.id}-other" placeholder="Vui lòng ghi rõ..." 
+                                   value="${inputVal}" oninput="updateOtherValue('${step.id}', this.value)"
+                                   onclick="event.stopPropagation()">
+                        </div>
+                    `;
+                }
+            });
+            html += `</div>`;
+        }
+        else if (step.type === 'form') {
+            html += `<h2>${step.title}</h2>${step.content}`;
+            
+            // Render Text Fields
+            step.fields.forEach(f => {
+                const val = surveyAnswers[f.id] || '';
+                html += `
+                    <label class="form-label">${f.label}</label>
+                    <input type="${f.type}" id="${f.id}" value="${val}" oninput="updateFormValue('${f.id}', this.value)" placeholder="Nhập ${f.label.toLowerCase()}...">
+                `;
+            });
+
+            // Render Role Options
+            html += `<label class="form-label" style="margin-top: 32px;">Vai trò chính trong dự án</label>`;
+            html += `<div class="options-list">`;
+            step.roleOptions.forEach(opt => {
+                const isSelected = isOptionSelected('f_role', opt);
+                const isOther = opt === 'Khác';
+                const inputVal = isOther ? (getOtherValue('f_role') || '') : '';
+
+                html += `
+                    <div class="option-card ${isSelected ? 'selected' : ''}" onclick="toggleOption('f_role', '${opt}', 'radio', 0, ${isOther})">
+                        <div class="option-control radio-control"></div>
+                        <div class="option-text">${opt}</div>
+                    </div>
+                `;
+                if (isOther) {
+                    html += `
+                        <div class="input-group ${isSelected ? 'active' : ''}" id="input-group-f_role-other">
+                            <input type="text" id="input-f_role-other" placeholder="Vui lòng ghi rõ..." 
+                                   value="${inputVal}" oninput="updateOtherValue('f_role', this.value)"
+                                   onclick="event.stopPropagation()">
+                        </div>
+                    `;
+                }
+            });
+            html += `</div>`;
+        }
+
+        contentArea.innerHTML = html;
+        updateUI();
+        enforceCheckboxLimits(step);
+    }
+
+    /**
+     * DATA HANDLING FUNCTIONS
+     */
+    function isOptionSelected(questionId, optionValue) {
+        if (!surveyAnswers[questionId]) return false;
+        if (Array.isArray(surveyAnswers[questionId].value)) {
+            return surveyAnswers[questionId].value.includes(optionValue);
+        }
+        return surveyAnswers[questionId].value === optionValue;
+    }
+
+    function getOtherValue(questionId) {
+        return surveyAnswers[questionId] ? surveyAnswers[questionId].otherText : '';
+    }
+
+    function toggleOption(questionId, optionValue, type, max, isOther) {
+        if (!surveyAnswers[questionId]) {
+            surveyAnswers[questionId] = { value: type === 'checkbox' ? [] : '', otherText: '' };
+        }
+
+        if (type === 'radio') {
+            surveyAnswers[questionId].value = optionValue;
+            if(!isOther) surveyAnswers[questionId].otherText = ''; // clear text nếu đổi sang option thường
+        } 
+        else if (type === 'checkbox') {
+            let currentSelection = surveyAnswers[questionId].value;
+            const index = currentSelection.indexOf(optionValue);
+            
+            if (index > -1) {
+                currentSelection.splice(index, 1); // Bỏ chọn
+                if(isOther) surveyAnswers[questionId].otherText = '';
+            } else {
+                if (max && currentSelection.length >= max) return; // Vượt max thì return
+                currentSelection.push(optionValue); // Thêm chọn
+            }
+        }
+        
+        renderStep(); // Re-render để update UI
+        
+        // Auto-focus input nếu chọn "Khác"
+        if(isOther && isOptionSelected(questionId, optionValue)) {
+            setTimeout(() => {
+                const el = document.getElementById(`input-${questionId}-other`);
+                if(el) el.focus();
+            }, 50);
+        }
+    }
+
+    function updateOtherValue(questionId, text) {
+        if (!surveyAnswers[questionId]) return;
+        surveyAnswers[questionId].otherText = text;
+        validateNextButton();
+    }
+
+    function updateFormValue(fieldId, text) {
+        surveyAnswers[fieldId] = text;
+    }
+
+    function enforceCheckboxLimits(step) {
+        if(step.type !== 'checkbox' || !step.max) return;
+        
+        const currentSelection = (surveyAnswers[step.id] && surveyAnswers[step.id].value) || [];
+        const isMaxedOut = currentSelection.length >= step.max;
+        
+        const cards = document.querySelectorAll('.option-card');
+        cards.forEach(card => {
+            const text = card.querySelector('.option-text').innerText;
+            if (isMaxedOut && !currentSelection.includes(text)) {
+                card.classList.add('disabled');
+            } else {
+                card.classList.remove('disabled');
+            }
+        });
+    }
+
+    /**
+     * NAVIGATION & VALIDATION
+     */
+    function validateNextButton() {
+        const step = surveyBlueprint[currentStepIndex];
+        let isValid = true;
+
+        if (step.type === 'radio' || step.type === 'checkbox') {
+            const ans = surveyAnswers[step.id];
+            if (!ans || (Array.isArray(ans.value) && ans.value.length === 0) || ans.value === '') {
+                isValid = false;
+            }
+            // Nếu chọn "Khác" thì bắt buộc nhập text
+            if (isValid && (isOptionSelected(step.id, 'Khác') && !ans.otherText.trim())) {
+                isValid = false;
+            }
+        }
+        
+        btnNext.disabled = !isValid;
+    }
+
+    function updateUI() {
+        // Update Progress Bar
+        const progress = ((currentStepIndex + 1) / surveyBlueprint.length) * 100;
+        progressBar.style.width = `${progress}%`;
+
+        // Update Buttons
+        btnPrev.className = currentStepIndex === 0 ? 'btn-secondary hidden' : 'btn-secondary';
+        
+        const btnText = btnNext.querySelector('.btn-text');
+        if (currentStepIndex === 0) btnText.innerText = 'Bắt đầu';
+        else if (currentStepIndex === surveyBlueprint.length - 1) btnText.innerText = 'Hoàn tất & Gửi';
+        else btnText.innerText = 'Tiếp tục';
+
+        validateNextButton();
+        window.scrollTo(0, 0); // Scroll top on page change
+    }
+
+    function navNext() {
+        if (currentStepIndex < surveyBlueprint.length - 1) {
+            contentArea.classList.add('fade-out');
+            setTimeout(() => {
+                currentStepIndex++;
+                renderStep();
+            }, 250); // Đợi animation CSS chạy xong
+        } else {
+            // MÀN HÌNH CUỐI - SUBMIT DATA
+            submitDataProcess();
+        }
+    }
+
+    function navPrev() {
+        if (currentStepIndex > 0) {
+            contentArea.classList.add('fade-out');
+            setTimeout(() => {
+                currentStepIndex--;
+                renderStep();
+            }, 250);
+        }
+    }
+
+    /**
+     * ==========================================
+     * [DEVELOPER NOTE]: API INTEGRATION POINT
+     * ==========================================
+     */
+    async function submitDataProcess() {
+        // UI Loading state
+        btnNext.classList.add('loading');
+        btnNext.disabled = true;
+        btnPrev.disabled = true;
+
+        // Xử lý chuẩn hoá Data thành JSON sạch
+        const cleanData = {
+            metadata: {
+                submittedAt: new Date().toISOString(),
+                userAgent: navigator.userAgent
+            },
+            answers: {}
+        };
+
+        for (const [key, rawObj] of Object.entries(surveyAnswers)) {
+            // Nếu là input text thường (Form Info)
+            if (typeof rawObj === 'string') {
+                if(rawObj.trim() !== '') cleanData.answers[key] = rawObj;
+                continue;
+            }
+            
+            // Nếu là Option Card (Radio/Checkbox)
+            let finalValue = rawObj.value;
+            
+            // Gắn thêm Text nếu có chọn "Khác"
+            if (Array.isArray(finalValue)) {
+                const otherIdx = finalValue.indexOf('Khác');
+                if(otherIdx > -1) finalValue[otherIdx] = `Khác: ${rawObj.otherText}`;
+            } else if (finalValue === 'Khác') {
+                finalValue = `Khác: ${rawObj.otherText}`;
+            }
+
+            cleanData.answers[key] = finalValue;
+        }
+
+        const jsonString = JSON.stringify(cleanData, null, 2);
+        console.log("🔥 PAYLOAD READY TO SEND TO SERVER:", jsonString);
+
+        try {
+            // Gọi đến endpoint nội bộ của proxy server (che giấu domain gốc)
+            const response = await fetch('/api/survey-submit', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: jsonString
+            });
+
+            if (!response.ok) {
+                throw new Error(`Server trả về mã ${response.status}`);
+            }
+
+            const result = await response.json();
+            console.log("✅ API RESPONSE:", result);
+
+            // THÀNH CÔNG
+            contentArea.innerHTML = `
+                <div style="text-align: center; margin-top: 64px;">
+                    <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="var(--success)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-bottom: 24px;">
+                        <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+                        <polyline points="22 4 12 14.01 9 11.01"></polyline>
+                    </svg>
+                    <h2>Gửi thành công!</h2>
+                    <p>Cảm ơn bạn đã đồng hành xây dựng cộng đồng minh bạch.</p>
+                </div>
+            `;
+            document.querySelector('.nav-bar').style.display = 'none'; // Ẩn thanh công cụ
+
+        } catch (error) {
+            console.error("Lỗi gửi dữ liệu:", error);
+            alert("Có lỗi xảy ra khi gửi dữ liệu. Vui lòng thử lại!\n" + error.message);
+            btnNext.classList.remove('loading');
+            btnNext.disabled = false;
+            btnPrev.disabled = false;
+        }
+    }
+
+    // INIT APP
+    window.onload = renderStep;
+
+</script>
+</body>
+</html>
